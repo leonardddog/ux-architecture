@@ -18,6 +18,8 @@ import {
   getDiaryFilterLabel,
 } from '../../data/diaryLibrary'
 import type { DiaryEntry, DiaryFilter, DiaryView } from '../../data/diaryLibrary'
+import noMatchingResults from '../../assets/No-matching-results.svg'
+import noDiariesYet from '../../assets/no-diaries-yet.svg'
 
 const FIGMA = {
   border: '#c2d1f4',
@@ -188,6 +190,42 @@ function EntryListRow({
   )
 }
 
+const EMPTY_STATES = {
+  search: {
+    illustration: noMatchingResults,
+    title: 'No matching results.',
+    copy: 'Try adjusting your filters.',
+  },
+  folder: {
+    illustration: noDiariesYet,
+    title: 'No diaries yet.',
+    copy: 'Launch diaries to see how people behaves.',
+  },
+}
+
+function DiaryEmptyState({ variant }: { variant: keyof typeof EMPTY_STATES }) {
+  const { illustration, title, copy } = EMPTY_STATES[variant]
+
+  return (
+    <div
+      className={`diary-empty${variant === 'folder' ? ' diary-empty--folder' : ''}`}
+      role="status"
+    >
+      <img
+        className="diary-empty-illustration"
+        src={illustration}
+        alt=""
+        width={80}
+        height={80}
+      />
+      <div className="diary-empty-text">
+        <p className="diary-empty-title">{title}</p>
+        <p className="diary-empty-copy">{copy}</p>
+      </div>
+    </div>
+  )
+}
+
 function NavRow({
   icon,
   label,
@@ -350,10 +388,17 @@ export function DiaryLibrary({
     [activeFilter, query],
   )
 
+  const hasQuery = query.trim().length > 0
+
   const pagedEntries = visibleEntries.slice(
     page * PAGE_SIZE,
     (page + 1) * PAGE_SIZE,
   )
+
+  const isSearchEmpty = hasQuery && pagedEntries.length === 0
+  const isFolderEmpty =
+    !hasQuery && activeFilter.type === 'folder' && pagedEntries.length === 0
+  const isEmptyState = isSearchEmpty || isFolderEmpty
 
   const handleFilter = (filter: DiaryFilter) => {
     onFilterChange(filter)
@@ -369,6 +414,7 @@ export function DiaryLibrary({
 
   const contentRef = useRef<HTMLDivElement>(null)
   const previousFilter = useRef<string | null>(null)
+  const wasSearchEmpty = useRef(false)
 
   useLayoutEffect(() => {
     const filterKey = `${activeFilter.type}:${activeFilter.value}`
@@ -408,6 +454,75 @@ export function DiaryLibrary({
     return () => mm.revert()
   }, [activeFilter])
 
+  useLayoutEffect(() => {
+    if (!isSearchEmpty) {
+      return
+    }
+
+    const mm = gsap.matchMedia()
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const emptyState = contentRef.current?.querySelector('.diary-empty')
+
+      if (!emptyState) {
+        return
+      }
+
+      gsap.fromTo(
+        emptyState,
+        { autoAlpha: 0, y: 6 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.18,
+          ease: 'sine.out',
+          overwrite: 'auto',
+          clearProps: 'opacity,visibility,transform',
+        },
+      )
+    })
+
+    return () => mm.revert()
+  }, [isSearchEmpty])
+
+  // Fade the results back in when clearing a search that had no matches.
+  useLayoutEffect(() => {
+    const returningFromEmpty = wasSearchEmpty.current && !isSearchEmpty
+    wasSearchEmpty.current = isSearchEmpty
+
+    if (!returningFromEmpty) {
+      return
+    }
+
+    const mm = gsap.matchMedia()
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const items = contentRef.current?.querySelectorAll(
+        '.diary-media-card, .diary-list-row',
+      )
+
+      if (!items?.length) {
+        return
+      }
+
+      gsap.fromTo(
+        items,
+        { opacity: 0, y: 6 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.18,
+          ease: 'sine.out',
+          stagger: 0.01,
+          overwrite: 'auto',
+          clearProps: 'transform,opacity',
+        },
+      )
+    })
+
+    return () => mm.revert()
+  }, [isSearchEmpty])
+
   return (
     <div
       className="wu-flex"
@@ -417,14 +532,14 @@ export function DiaryLibrary({
         padding: 32,
         background: FIGMA.white,
         minHeight: 0,
-        alignItems: 'flex-start',
+        alignItems: 'stretch',
       }}
     >
       <DiarySidebar activeFilter={activeFilter} onFilter={handleFilter} />
 
       <div
         className="wu-flex wu-flex-col"
-        style={{ flex: 1, minWidth: 0, gap: 16 }}
+        style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 16 }}
       >
         <h2
           className="wu-font-medium"
@@ -489,14 +604,23 @@ export function DiaryLibrary({
           />
         </div>
 
-        <div ref={contentRef}>
+        <div
+          ref={contentRef}
+          className={isEmptyState ? 'diary-results--empty' : undefined}
+        >
           {pagedEntries.length === 0 ? (
-            <div
-              className="wu-text-sm wu-text-gray-subtle"
-              style={{ padding: '32px 0', textAlign: 'center' }}
-            >
-              No items match this view.
-            </div>
+            isSearchEmpty ? (
+              <DiaryEmptyState variant="search" />
+            ) : isFolderEmpty ? (
+              <DiaryEmptyState variant="folder" />
+            ) : (
+              <div
+                className="wu-text-sm wu-text-gray-subtle"
+                style={{ padding: '32px 0', textAlign: 'center' }}
+              >
+                No items match this view.
+              </div>
+            )
           ) : view === 'grid' ? (
             <div
               style={{

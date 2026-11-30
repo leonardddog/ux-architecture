@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { WuButton, WuIcon } from '@npm-questionpro/wick-ui-lib'
-import type { IWuIcons } from '@npm-questionpro/wick-ui-lib'
 import type { DiaryEntry } from '../../data/diaryLibrary'
+import type { StudyNavDiscovery } from '../../data/navMotion'
+import {
+  STUDY_NAV_ITEMS,
+  STUDY_NAV_GROUPS,
+  STUDY_BOTTOM_NAV,
+} from '../../data/studyNav'
+import type { StudyNavItem } from '../../data/studyNav'
 import { SectionHeader } from '../SectionHeader'
 import { DiaryAnalytics } from './DiaryAnalytics'
 import { DiaryEdit } from './DiaryEdit'
@@ -11,8 +17,6 @@ import { DiaryNavIcon } from './DiaryNavIcon'
 import { DiaryParticipants } from './DiaryParticipants'
 
 const FIGMA = {
-  border: 'rgba(27, 51, 128, 0.08)',
-  shadow: '2px 0px 32px 0px rgba(27, 51, 128, 0.04)',
   textPrimary: '#31373f',
   textNav: '#1b3380',
   textMuted: '#545e6b',
@@ -22,56 +26,6 @@ const FIGMA = {
   success: '#138c13',
   white: '#ffffff',
 }
-
-type StudyNavItem = {
-  id: string
-  label: string
-  icon: IWuIcons
-}
-
-type StudyNavGroup = {
-  label?: string
-  items: StudyNavItem[]
-}
-
-const STUDY_NAV_GROUPS: StudyNavGroup[] = [
-  {
-    items: [{ id: 'overview', label: 'Overview', icon: 'wm-dashboard' }],
-  },
-  {
-    label: 'Build',
-    items: [{ id: 'edit', label: 'Edit', icon: 'wm-design-services' }],
-  },
-  {
-    label: 'Manage',
-    items: [
-      { id: 'participants', label: 'Participants', icon: 'wm-group' },
-      {
-        id: 'moderation',
-        label: 'Moderation',
-        icon: 'wm-heap-snapshot-thumbnail',
-      },
-    ],
-  },
-  {
-    label: 'Analyze',
-    items: [
-      { id: 'responses', label: 'Responses', icon: 'wm-comment' },
-      { id: 'analytics', label: 'Analytics', icon: 'wm-analytics' },
-    ],
-  },
-  {
-    label: 'Share',
-    items: [{ id: 'reports', label: 'Reports', icon: 'wm-assignment' }],
-  },
-]
-
-const STUDY_BOTTOM_NAV: StudyNavItem[] = [
-  { id: 'messages', label: 'Messages', icon: 'wm-forum' },
-  { id: 'configuration', label: 'Configuration', icon: 'wm-build' },
-]
-
-const DEFAULT_SECTION = 'edit'
 
 const SECTION_COPY: Record<string, string> = {
   overview: 'A summary of this diary study will appear here.',
@@ -84,11 +38,6 @@ const SECTION_COPY: Record<string, string> = {
   messages: 'Message participants and your research team.',
   configuration: 'Adjust the study settings and schedule.',
 }
-
-const NAV_ITEMS = [
-  ...STUDY_NAV_GROUPS.flatMap((group) => group.items),
-  ...STUDY_BOTTOM_NAV,
-]
 
 function StudyNavRow({
   item,
@@ -190,13 +139,18 @@ function SectionPlaceholder({ item }: { item: StudyNavItem }) {
 export function DiaryStudy({
   entry,
   sidebarOpen,
+  discoveryMode,
   onSidebarOpenChange,
+  activeId,
+  onActiveChange,
 }: {
   entry: DiaryEntry
   sidebarOpen: boolean
+  discoveryMode: StudyNavDiscovery
   onSidebarOpenChange: (open: boolean) => void
+  activeId: string
+  onActiveChange: (id: string) => void
 }) {
-  const [activeId, setActiveId] = useState(DEFAULT_SECTION)
   const [participantsView, setParticipantsView] = useState<
     'list' | 'invitation-settings'
   >('list')
@@ -224,11 +178,11 @@ export function DiaryStudy({
       openedSettingsRef.current = false
       setParticipantsView('list')
     }
-    setActiveId(id)
+    onActiveChange(id)
   }
 
   const activeItem =
-    NAV_ITEMS.find((item) => item.id === activeId) ?? NAV_ITEMS[0]
+    STUDY_NAV_ITEMS.find((item) => item.id === activeId) ?? STUDY_NAV_ITEMS[0]
   const isEdit = activeItem.id === 'edit'
   const isParticipants = activeItem.id === 'participants'
   const isModeration = activeItem.id === 'moderation'
@@ -248,160 +202,168 @@ export function DiaryStudy({
       <aside
         className={`diary-study-aside${
           sidebarOpen ? '' : ' diary-study-aside--hidden'
+        }${
+          !sidebarOpen && discoveryMode === 'in-section-discover'
+            ? ' diary-study-aside--instant-collapse'
+            : ''
         }`}
         aria-hidden={!sidebarOpen}
         style={{
-          width: 264,
           flexShrink: 0,
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
+          overflow: 'hidden',
           background: FIGMA.white,
-          borderRight: `1px solid ${FIGMA.border}`,
-          boxShadow: FIGMA.shadow,
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            padding: 16,
-          }}
-        >
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <p
-              style={{
-                flex: 1,
-                minWidth: 0,
-                margin: 0,
-                fontSize: 14,
-                fontWeight: 500,
-                lineHeight: '21px',
-                color: FIGMA.textPrimary,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
-            >
-              {entry.title}
-            </p>
-
-            <div className="diary-study-aside-actions">
-              <button
-                type="button"
-                className="diary-icon-button"
-                aria-label={`More actions for ${entry.title}`}
-              >
-                <WuIcon
-                  icon="wm-more-vert"
-                  style={{ fontSize: 18, color: FIGMA.textMuted }}
-                />
-              </button>
-
-              <button
-                type="button"
-                className="diary-icon-button"
-                aria-label="Hide study sidebar"
-                onClick={() => onSidebarOpenChange(false)}
-              >
-                <WuIcon
-                  icon="wm-left-panel-close"
-                  style={{ fontSize: 18, color: FIGMA.textMuted }}
-                />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                height: 24,
-                padding: '0 6px',
-                borderRadius: 20,
-                background: FIGMA.successBg,
-                color: FIGMA.success,
-                fontSize: 12,
-                lineHeight: '16px',
-              }}
-            >
-              Active
-            </span>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Study sections"
-          style={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16,
-            padding: '16px 8px 8px',
-          }}
-        >
-          {STUDY_NAV_GROUPS.map((group) => (
-            <div
-              key={group.label ?? group.items[0].id}
-              style={{ display: 'flex', flexDirection: 'column', width: '100%' }}
-            >
-              {group.label && (
-                <div style={{ paddingLeft: 8, marginBottom: 0 }}>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      lineHeight: '16px',
-                      color: FIGMA.textSubtle,
-                    }}
-                  >
-                    {group.label}
-                  </span>
-                </div>
-              )}
-
-              <div
+        <div className="diary-study-aside-inner">
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              padding: 16,
+            }}
+          >
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <p
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                  width: '100%',
+                  flex: 1,
+                  minWidth: 0,
+                  margin: 0,
+                  fontSize: 14,
+                  fontWeight: 500,
+                  lineHeight: '21px',
+                  color: FIGMA.textNav,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
                 }}
               >
-                {group.items.map((item) => (
-                  <StudyNavRow
-                    key={item.id}
-                    item={item}
-                    active={activeId === item.id}
-                    onSelect={() => selectSection(item.id)}
+                {entry.title}
+              </p>
+
+              <div className="diary-study-aside-actions">
+                <button
+                  type="button"
+                  className="diary-icon-button"
+                  aria-label={`More actions for ${entry.title}`}
+                >
+                  <WuIcon
+                    icon="wm-more-vert"
+                    style={{ fontSize: 18, color: FIGMA.textMuted }}
                   />
-                ))}
+                </button>
+
+                <button
+                  type="button"
+                  className="diary-icon-button"
+                  aria-label="Hide study sidebar"
+                  onClick={() => onSidebarOpenChange(false)}
+                >
+                  <WuIcon
+                    icon={
+                      discoveryMode === 'in-section-discover'
+                        ? 'wm-left-panel-close'
+                        : 'wm-close'
+                    }
+                    style={{ fontSize: 18, color: FIGMA.textMuted }}
+                  />
+                </button>
               </div>
             </div>
-          ))}
-        </nav>
 
-        <div
-          style={{
-            flexShrink: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            padding: '16px 8px 8px',
-          }}
-        >
-          {STUDY_BOTTOM_NAV.map((item) => (
-            <StudyNavRow
-              key={item.id}
-              item={item}
-              active={activeId === item.id}
-              onSelect={() => selectSection(item.id)}
-            />
-          ))}
+            <div>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  height: 24,
+                  padding: '0 6px',
+                  borderRadius: 20,
+                  background: FIGMA.successBg,
+                  color: FIGMA.success,
+                  fontSize: 12,
+                  lineHeight: '16px',
+                }}
+              >
+                Active
+              </span>
+            </div>
+          </div>
+
+          <nav
+            aria-label="Study sections"
+            style={{
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+              padding: '16px 8px 8px',
+            }}
+          >
+            {STUDY_NAV_GROUPS.map((group) => (
+              <div
+                key={group.label ?? group.items[0].id}
+                style={{ display: 'flex', flexDirection: 'column', width: '100%' }}
+              >
+                {group.label && (
+                  <div style={{ paddingLeft: 8, marginBottom: 0 }}>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        lineHeight: '16px',
+                        color: FIGMA.textSubtle,
+                      }}
+                    >
+                      {group.label}
+                    </span>
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    width: '100%',
+                  }}
+                >
+                  {group.items.map((item) => (
+                    <StudyNavRow
+                      key={item.id}
+                      item={item}
+                      active={activeId === item.id}
+                      onSelect={() => selectSection(item.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
+
+          <div
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              padding: '16px 8px 8px',
+            }}
+          >
+            {STUDY_BOTTOM_NAV.map((item) => (
+              <StudyNavRow
+                key={item.id}
+                item={item}
+                active={activeId === item.id}
+                onSelect={() => selectSection(item.id)}
+              />
+            ))}
+          </div>
         </div>
       </aside>
 

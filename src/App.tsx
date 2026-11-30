@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   WuAppHeader,
   WuAppHeaderSearch,
@@ -15,7 +15,17 @@ import {
   getDiaryEntry,
 } from './data/diaryLibrary'
 import type { DiaryEntry, DiaryFilter } from './data/diaryLibrary'
+import {
+  DEFAULT_STUDY_NAV_DISCOVERY,
+  toNavRect,
+  type StudyNavDiscovery,
+  type StudyNavMorphSnapshot,
+  type StudyNavMorphSource,
+} from './data/navMotion'
+import { DEFAULT_SECTION } from './data/studyNav'
 import { AppSidebar } from './components/AppSidebar'
+import { ProtoboxDrawer } from './components/ProtoboxDrawer'
+import { StudyNavMorph } from './components/StudyNavMorph'
 import {
   DiaryBreadcrumbs,
   type DiaryBreadcrumbItem,
@@ -70,28 +80,26 @@ const PAGES: Record<
 const DEFAULT_ROUTE = '#/home'
 
 /**
- * Keeps the global sidebar in its icon rail while a diary workspace is open,
- * then restores whatever state it had before the diary was entered — except
- * when returning to the diaries list, where it stays collapsed.
+ * Collapses the global sidebar to its icon rail when a diary opens, then
+ * restores whatever state it had before the diary was entered — except when
+ * returning to the diaries list, where it stays collapsed. The global trigger
+ * stays available inside a diary, so the rail can be expanded again.
  */
 function DiarySidebarSync({
   inStudy,
   keepCollapsedOnExit,
-  studySidebarOpen,
-  onShowStudySidebar,
 }: {
   inStudy: boolean
   keepCollapsedOnExit: boolean
-  studySidebarOpen: boolean
-  onShowStudySidebar: () => void
 }) {
   const { open, setOpen } = useWuSidebar()
   const wasOpenRef = useRef<boolean | null>(null)
 
-  // The global sidebar never expands inside a diary.
+  // Collapse the rail once on entry. Later expansions are user-driven, so this
+  // must not keep forcing the sidebar closed.
   useEffect(() => {
-    if (!inStudy) return
-    if (wasOpenRef.current === null) wasOpenRef.current = open
+    if (!inStudy || wasOpenRef.current !== null) return
+    wasOpenRef.current = open
     if (open) setOpen(false)
   }, [inStudy, open, setOpen])
 
@@ -110,22 +118,6 @@ function DiarySidebarSync({
     if (open !== previous) setOpen(previous)
   }, [inStudy, keepCollapsedOnExit, open, setOpen])
 
-  // While the diary sidebar is hidden its header toggle is gone, so the global
-  // trigger is repurposed to bring the diary sidebar back instead of expanding
-  // the global rail.
-  useEffect(() => {
-    if (!inStudy) return
-    const onClick = (event: MouseEvent) => {
-      const target = event.target as Element | null
-      if (!target?.closest('[data-sidebar="trigger"]')) return
-      event.preventDefault()
-      event.stopPropagation()
-      if (!studySidebarOpen) onShowStudySidebar()
-    }
-    document.addEventListener('click', onClick, true)
-    return () => document.removeEventListener('click', onClick, true)
-  }, [inStudy, studySidebarOpen, onShowStudySidebar])
-
   return null
 }
 
@@ -134,6 +126,11 @@ function App() {
     () => window.location.hash || DEFAULT_ROUTE,
   )
   const [studySidebarOpen, setStudySidebarOpen] = useState(true)
+  const [navMorph, setNavMorph] = useState<StudyNavMorphSnapshot | null>(null)
+  const [studySection, setStudySection] = useState(DEFAULT_SECTION)
+  const [studyNavDiscovery, setStudyNavDiscovery] =
+    useState<StudyNavDiscovery>(DEFAULT_STUDY_NAV_DISCOVERY)
+  const [protoBoxOpen, setProtoBoxOpen] = useState(false)
   const [diaryFilter, setDiaryFilter] = useState<DiaryFilter>({
     type: 'nav',
     value: 'recent',
@@ -158,7 +155,9 @@ function App() {
   const activePage = isDiaryLibrary ? PAGES[DIARY_LIBRARY_ROUTE] : page
 
   useEffect(() => {
+    setNavMorph(null)
     setStudySidebarOpen(true)
+    setStudySection(DEFAULT_SECTION)
   }, [diaryStudyId])
 
   const openDiary = (entry: DiaryEntry) => {
@@ -191,11 +190,51 @@ function App() {
       ? [{ label: diarySectionTitle }]
       : []
 
+  const restoreStudyNav = useCallback((source: StudyNavMorphSource) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setNavMorph(null)
+      setStudySidebarOpen(true)
+      return
+    }
+
+    // Measure and snapshot the fixed nav while it is still closed. Its inner
+    // panel keeps its full size, so this is the exact landing rect.
+    const fixedInner = document.querySelector<HTMLElement>(
+      '.diary-study-aside-inner',
+    )
+    if (!fixedInner) {
+      setStudySidebarOpen(true)
+      return
+    }
+
+    const targetRect = fixedInner.getBoundingClientRect()
+    if (targetRect.width === 0 || targetRect.height === 0) {
+      setStudySidebarOpen(true)
+      return
+    }
+
+    setNavMorph({
+      ...source,
+      id: performance.now(),
+      to: toNavRect(targetRect),
+      fixedHtml: fixedInner.innerHTML,
+    })
+    setStudySidebarOpen(true)
+  }, [])
+
+  const completeNavMorph = useCallback(() => setNavMorph(null), [])
+
+  const changeStudyNavDiscovery = useCallback((mode: StudyNavDiscovery) => {
+    // A mode switch changes the flyout's reference element, so never carry an
+    // in-flight morph or an open flyout across to the new configuration.
+    setNavMorph(null)
+    setStudyNavDiscovery(mode)
+  }, [])
+
   return (
     <div
       style={studyEntry ? undefined : { minHeight: '100vh' }}
-      className={`wu-bg-gray-10${studyEntry ? ' diary-study-page' : ''}${studyEntry && studySidebarOpen ? ' diary-study-open' : ''
-        }`}
+      className={`app-shell wu-bg-gray-10${studyEntry ? ' diary-study-page' : ''}${protoBoxOpen ? ' app-shell--protobox-open' : ''}`}
     >
       <WuAppHeader
         productName={PRODUCT_NAME}
@@ -210,12 +249,24 @@ function App() {
           </div>
         </div>
       </WuAppHeader>
-      <WuSidebar Sidebar={<AppSidebar activeRoute={route} />} defaultOpen>
+      <WuSidebar
+        Sidebar={
+          <AppSidebar
+            activeRoute={route}
+            discoveryMode={studyNavDiscovery}
+            showStudyNav={studyEntry !== undefined && !studySidebarOpen}
+            onShowStudyNav={() => setStudySidebarOpen(true)}
+            onRestoreStudyNav={restoreStudyNav}
+            activeSection={studySection}
+            onSelectSection={setStudySection}
+            studyTitle={studyEntry?.title}
+          />
+        }
+        defaultOpen
+      >
         <DiarySidebarSync
           inStudy={studyEntry !== undefined}
           keepCollapsedOnExit={isDiaryLibrary}
-          studySidebarOpen={studySidebarOpen}
-          onShowStudySidebar={() => setStudySidebarOpen(true)}
         />
         <div
           className="wu-flex wu-flex-col wu-flex-1 wu-bg-white"
@@ -234,7 +285,10 @@ function App() {
               key={studyEntry.id}
               entry={studyEntry}
               sidebarOpen={studySidebarOpen}
+              discoveryMode={studyNavDiscovery}
               onSidebarOpenChange={setStudySidebarOpen}
+              activeId={studySection}
+              onActiveChange={setStudySection}
             />
           ) : (
             <>
@@ -279,17 +333,32 @@ function App() {
               size="md"
               variant="secondary"
               iconOnly
-              aria-label="Lab research"
+              aria-label={protoBoxOpen ? 'Close Proto-Box' : 'Open Proto-Box'}
+              aria-expanded={protoBoxOpen}
+              aria-controls="protobox-drawer"
               Icon={
                 <WuIcon
                   icon="wm-lab-research"
                   style={{ color: '#545e6b' }}
                 />
               }
-              onClick={() => console.log('lab research')}
+              onClick={() => setProtoBoxOpen((open) => !open)}
             />
           </div>
         </WuFooter>
+        <ProtoboxDrawer
+          open={protoBoxOpen}
+          onOpenChange={setProtoBoxOpen}
+          studyNavDiscovery={studyNavDiscovery}
+          onStudyNavDiscoveryChange={changeStudyNavDiscovery}
+        />
+        {navMorph ? (
+          <StudyNavMorph
+            key={navMorph.id}
+            snapshot={navMorph}
+            onComplete={completeNavMorph}
+          />
+        ) : null}
       </WuSidebar>
     </div>
   )

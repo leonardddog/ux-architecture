@@ -1,5 +1,8 @@
 :root {
   font-family: system-ui, -apple-system, sans-serif;
+  /* Matches NAV_HANDOFF_DURATION / NAV_HANDOFF_EASE in src/data/navMotion.ts. */
+  --nav-handoff-duration: 240ms;
+  --nav-handoff-ease: cubic-bezier(0.37, 0, 0.63, 1);
 }
 
 body {
@@ -106,28 +109,89 @@ body {
   line-height: 16px;
 }
 
+/* Diary library empty state — shown when an active search has no matches. */
+.diary-results--empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+.diary-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 32px 0;
+  text-align: center;
+}
+
+.diary-empty--folder {
+  width: 273px;
+  gap: 8px;
+}
+
+.diary-empty-illustration {
+  display: block;
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+}
+
+.diary-empty-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.diary-empty-title {
+  margin: 0;
+  color: #545e6b;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.diary-empty-copy {
+  margin: 0;
+  color: #9b9b9b;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
 .diary-nav-item:focus-visible,
 .diary-icon-button:focus-visible {
   outline: 2px solid #7ac1ff;
   outline-offset: 2px;
 }
 
-/* Sidebar toggle: use the left-panel open/close glyphs instead of the default menu icon */
+/* Sidebar toggle: use the menu-open glyph from the global nav design
+   instead of the default menu icon. Collapsed mirrors the glyph so the
+   chevron points into the rail; expanded uses it unmirrored. */
 [data-sidebar='trigger'] [aria-label='menu-icon'] {
   display: none;
 }
 
 [data-sidebar='trigger']::before {
-  content: '\f2bc';
+  content: '\f375';
   font-family: 'wu-icon';
   font-size: 20px;
   font-style: normal;
   font-weight: normal;
   line-height: 1;
+  transform: scaleX(-1);
 }
 
 [data-sidebar='trigger']:has([aria-label='menu-icon'][data-open])::before {
-  content: '\f2bb';
+  transform: none;
 }
 
 /* Global sidebar header: extra breathing room above the trigger */
@@ -160,6 +224,178 @@ body {
   justify-content: space-between;
   gap: 16px;
   width: 100%;
+}
+
+/* Proto-Box pushes the app content instead of covering it. */
+.app-shell {
+  transition: padding-right 150ms ease-in-out;
+}
+
+.app-shell--protobox-open {
+  padding-right: min(320px, 100vw);
+}
+
+/* Proto-Box: dark developer drawer anchored to the right edge. */
+.protobox-drawer {
+  --drawer-size: min(320px, 100vw);
+  background: #1b1b1e;
+  color: #f4f4f5;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.28);
+  transition-duration: 150ms;
+}
+
+.protobox-overlay {
+  background: transparent;
+}
+
+.protobox-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 8px 0 16px;
+  background: #161618;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.protobox-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #f4f4f5;
+}
+
+.protobox-heading .wm-apps {
+  font-size: 16px;
+  color: #a1a1aa;
+}
+
+.protobox-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.protobox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.protobox-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+}
+
+.protobox-close:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: 1px;
+}
+
+.protobox-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: calc(100% - 48px);
+  padding: 8px;
+}
+
+.protobox-section {
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  background: #242428;
+}
+
+.protobox-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #f4f4f5;
+}
+
+.protobox-help-icon {
+  font-size: 14px;
+  color: #8a8a93;
+}
+
+.protobox-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.protobox-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #414147;
+  border-radius: 6px;
+  background: #1b1b1e;
+  color: #d4d4d8;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.protobox-option:hover {
+  border-color: #52525b;
+  background: #26262b;
+  color: #f4f4f5;
+}
+
+.protobox-option--selected,
+.protobox-option--selected:hover {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+  color: #8ab8ff;
+}
+
+.protobox-option:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  .protobox-drawer,
+  .protobox-overlay,
+  .protobox-close,
+  .protobox-option {
+    transition: none;
+  }
 }
 
 /* Header breadcrumbs: section → folder → active diary. */
@@ -276,29 +512,263 @@ body {
   min-height: 0;
 }
 
-/* In a diary study the global trigger hands off to the study header.
-   The header keeps its space so Home stays anchored, and the trigger fades. */[data-sidebar='trigger'] {
-  transition:
-    opacity 150ms ease,
-    visibility 0s linear 0s;
-}
-
-.diary-study-open [data-sidebar='trigger'] {
+/* In a diary study the global trigger stays available so the rail can be
+   expanded. While the local nav is closed, a restore control appears directly
+   under it at the top of the global sidebar. */
+.sidebar-study-restore-row {
+  flex: none;
+  height: 0;
+  overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 150ms ease,
-    visibility 0s linear 150ms;
 }
 
-/* Study sidebar slides fully away instead of collapsing to a rail */
+.sidebar-study-restore-inner {
+  display: flex;
+  /* Top room keeps the focus ring visible inside the animating (clipped) row. */
+  padding: 4px 8px 8px;
+}
+
+.sidebar-study-restore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #1b3380;
+  cursor: pointer;
+  transform-origin: top center;
+  transition: background-color 120ms ease;
+}
+
+.sidebar-study-restore:hover {
+  background: rgb(221, 228, 241);
+}
+
+.sidebar-study-restore:focus-visible {
+  outline: 2px solid #7ac1ff;
+  outline-offset: 2px;
+}
+
+/* In-section discover: a quiet badge on the Diaries item hints that hovering
+   it reveals the floating study nav. It brightens with the hover/focus state. */
+.sidebar-diaries-target {
+  position: relative;
+}
+
+.sidebar-diaries-affordance {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1b3380;
+  opacity: 0.3;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+}
+
+.sidebar-diaries-target:hover .sidebar-diaries-affordance,
+.sidebar-diaries-target:focus-within .sidebar-diaries-affordance {
+  opacity: 1;
+}
+
+/* Floating replica of the expanded study nav. It fills the viewport below the
+   app header with a 4px inset so it closely matches the fixed nav before the
+   handoff. The outer element owns the Floating UI transform; the inner panel
+   owns the GSAP transform so the two never fight over `transform`. */
+.study-flyout-position {
+  z-index: 60;
+  pointer-events: none;
+}
+
+.study-flyout {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Fira Sans', sans-serif;
+  width: 240px;
+  height: calc(100svh - 56px);
+  max-height: calc(100svh - 56px);
+  overflow-y: auto;
+  padding: 9px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px rgba(27, 51, 128, 0.08),
+    0 8px 24px rgba(27, 51, 128, 0.12),
+    0 2px 6px rgba(27, 51, 128, 0.06);
+  transform-origin: top left;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.study-flyout-header {
+  flex: 0 0 auto;
+  padding-top: 8px;
+}
+
+.study-flyout-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.study-flyout-title {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 21px;
+  max-height: 42px;
+  overflow: hidden;
+  color: #1b3380;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.study-flyout-open {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #1b3380;
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    background-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.study-flyout-open:hover {
+  background: rgb(221, 228, 241);
+  opacity: 1;
+}
+
+.study-flyout-open:focus-visible {
+  outline: 2px solid #7ac1ff;
+  outline-offset: 2px;
+}
+
+.study-flyout-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 55px;
+  height: 24px;
+  margin-top: 10px;
+  padding: 0 6px;
+  border-radius: 20px;
+  background: #f4fbf4;
+  color: #138c13;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.study-flyout-nav {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.study-flyout-group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.study-flyout-group-label {
+  height: 16px;
+  padding-left: 8px;
+  color: #98a2b2;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.study-flyout-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #1b3380;
+  font-size: 14px;
+  line-height: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.study-flyout-item:hover {
+  background: rgb(221, 228, 241);
+}
+
+.study-flyout-item--active {
+  background: #e7eefd;
+}
+
+.study-flyout-item:focus-visible {
+  outline: 2px solid #7ac1ff;
+  outline-offset: -2px;
+}
+
+.study-flyout-bottom {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+/* Study sidebar reveals from the rail edge so it can hand off smoothly from
+   the floating preview. The inner panel keeps its full width while the outer
+   aside expands, so labels never reflow during the transition. */
 .diary-study-aside {
+  width: 264px;
+  overflow: hidden;
+  border-right: 1px solid rgba(27, 51, 128, 0.08);
+  box-shadow: 2px 0 32px 0 rgba(27, 51, 128, 0.04);
   animation: diary-study-enter 180ms ease;
   transition:
-    margin-left 200ms ease,
-    opacity 160ms ease,
+    width var(--nav-handoff-duration) var(--nav-handoff-ease),
+    opacity 200ms var(--nav-handoff-ease) 80ms,
+    border-right-width var(--nav-handoff-duration) var(--nav-handoff-ease),
+    box-shadow var(--nav-handoff-duration) var(--nav-handoff-ease),
     visibility 0s linear 0s;
+}
+
+.diary-study-aside-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  min-width: 264px;
+  height: 100%;
+  min-height: 0;
 }
 
 @keyframes diary-study-enter {
@@ -313,14 +783,69 @@ body {
 }
 
 .diary-study-aside--hidden {
-  margin-left: -264px;
+  width: 0;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  border-right-width: 0;
+  box-shadow: none;
   transition:
-    margin-left 200ms ease,
-    opacity 160ms ease,
-    visibility 0s linear 200ms;
+    width var(--nav-handoff-duration) var(--nav-handoff-ease),
+    opacity 160ms var(--nav-handoff-ease),
+    border-right-width var(--nav-handoff-duration) var(--nav-handoff-ease),
+    box-shadow var(--nav-handoff-duration) var(--nav-handoff-ease),
+    visibility 0s linear var(--nav-handoff-duration);
+}
+
+/* In-section discover collapses instantly. Expansion still uses the normal
+   reveal under the morph so the main content does not jump mid-handoff. */
+.diary-study-aside--instant-collapse {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Short-lived shared shell for the floating-to-fixed nav handoff. GSAP owns
+   its geometry; the content layers only crossfade inside the clipped shell. */
+.study-nav-morph {
+  position: fixed;
+  z-index: 70;
+  box-sizing: border-box;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  background: #fff;
+  border-right-style: solid;
+  border-right-width: 0;
+  border-right-color: rgba(27, 51, 128, 0.08);
+  pointer-events: none;
+  transform: none;
+  will-change: left, top, width, height, border-radius, box-shadow;
+}
+
+.study-nav-morph-content {
+  position: absolute;
+  box-sizing: border-box;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.study-nav-morph-content--flyout {
+  display: flex;
+  flex-direction: column;
+  padding: 9px;
+  background: #fff;
+  border-radius: 0;
+  box-shadow: none;
+  visibility: visible;
+  opacity: 1;
+}
+
+.study-nav-morph-content--fixed {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
 }
 
 /* Header actions stay quiet until the study sidebar is hovered or focused. */

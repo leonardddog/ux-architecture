@@ -78,12 +78,6 @@ export const DIARY_ENTRIES: DiaryEntry[] = [
     cover: '/diaries/design-patterns.png',
   },
   {
-    id: 'marketing-research',
-    title: 'Marketing research',
-    folder: 'XDay 2026',
-    cover: '/diaries/marketing-research.png',
-  },
-  {
     id: 'screen-recording-2026-09-15',
     title: 'Screen recording – 2026-09-15',
     folder: 'Default',
@@ -108,12 +102,6 @@ export const DIARY_ENTRIES: DiaryEntry[] = [
     title: 'API documentation v4.1',
     folder: 'North & Latin America',
     cover: '/diaries/office-rentals.png',
-  },
-  {
-    id: 'notification-chime-alt',
-    title: 'Notification chime (alt)',
-    folder: 'XDay 2026',
-    cover: '/diaries/marketing-research.png',
   },
   {
     id: 'icon-set-navigation-24px',
