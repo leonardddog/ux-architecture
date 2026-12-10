@@ -166,7 +166,7 @@ function App() {
   const [protoBoxOpen, setProtoBoxOpen] = useState(false)
   const [diaryFilter, setDiaryFilter] = useState<DiaryFilter>({
     type: 'nav',
-    value: 'recent',
+    value: 'all',
   })
   const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(
     () =>
@@ -237,6 +237,12 @@ function App() {
     setStudySidebarOpen(true)
     setStudySection(DEFAULT_SECTION)
   }, [diaryStudyId])
+
+  useEffect(() => {
+    if (route === DIARY_LIBRARY_ROUTE) {
+      setDiaryFilter({ type: 'nav', value: 'all' })
+    }
+  }, [route])
 
   const openDiary = (entry: DiaryEntry) => {
     window.location.hash = diaryStudyRoute(entry.id)

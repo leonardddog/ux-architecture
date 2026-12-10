@@ -401,7 +401,7 @@ function LibrarySidebar({
 export function UsabilityTestLibrary() {
   const [activeFilter, setActiveFilter] = useState<LibraryFilter>({
     type: 'nav',
-    value: 'recent',
+    value: 'all',
   })
   const [query, setQuery] = useState('')
   const [view, setView] = useState<LibraryView>('grid')

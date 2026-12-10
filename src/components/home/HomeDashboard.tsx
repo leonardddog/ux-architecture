@@ -227,7 +227,10 @@ export function HomeDashboard() {
   }, [])
 
   const recentStudies = useMemo(
-    () => filterDiaryEntries(DIARY_ENTRIES, { type: 'nav', value: 'recent' }, ''),
+    () =>
+      filterDiaryEntries(DIARY_ENTRIES, { type: 'nav', value: 'all' }, '')
+        .filter((entry) => entry.id !== 'summer-consumer-behavior')
+        .slice(0, 5),
     [],
   )
 
