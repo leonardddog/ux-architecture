@@ -101,6 +101,10 @@ export function AppSidebar({
 
   const { refs, floatingStyles, context } = useFloating({
     placement: 'right-start',
+    // Fixed keeps the flyout out of the document's scrollable overflow; with
+    // the default absolute strategy a scrolled page lets the panel's bottom
+    // edge inflate scrollHeight, which feeds back into scroll position.
+    strategy: 'fixed',
     // Keep a 4px gap from the global nav for both hover targets. The rail ref
     // is captured from the Diaries item, so this works while collapsed/expanded
     // and regardless of how much inset the item itself has.
