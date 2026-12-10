@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { RefObject } from 'react'
 import {
   WuButton,
   WuCheckbox,
@@ -9,9 +10,8 @@ import {
   WuPagination,
   WuSegmentedSelector,
   WuSegmentedSelectorItem,
-  WuTab,
+  WuSelect,
 } from '@npm-questionpro/wick-ui-lib'
-import type { IWuTabItem } from '@npm-questionpro/wick-ui-lib'
 import {
   DIARY_PARTICIPANTS,
   PARTICIPANT_STATUS_CONFIG,
@@ -25,6 +25,7 @@ import {
 import type {
   DiaryParticipant,
   ParticipantStatus,
+  ParticipantStatusFilter,
 } from '../../data/diaryParticipants'
 
 const PAGE_SIZE = 10
@@ -215,17 +216,41 @@ function ParticipantActions({ participant }: { participant: DiaryParticipant }) 
   )
 }
 
-export function DiaryParticipants() {
-  const [activeStatus, setActiveStatus] =
-    useState<ParticipantStatus>('in-progress')
+type ParticipantStatusOption = {
+  status: ParticipantStatusFilter
+  label: string
+}
+
+const STATUS_FILTER_OPTIONS: ParticipantStatusOption[] = [
+  {
+    status: 'all',
+    label: `All participants (${DIARY_PARTICIPANTS.length})`,
+  },
+  ...PARTICIPANT_STATUS_ORDER.map((status) => ({
+    status,
+    label: `${PARTICIPANT_STATUS_CONFIG[status].label} (${STATUS_COUNTS[status]})`,
+  })),
+]
+
+const STATUS_FILTER_ACCESSOR = { value: 'status', label: 'label' }
+
+export function DiaryParticipants({
+  invitationButtonRef,
+  onOpenInvitationSettings,
+}: {
+  invitationButtonRef: RefObject<HTMLButtonElement | null>
+  onOpenInvitationSettings: () => void
+}) {
+  const [statusFilter, setStatusFilter] =
+    useState<ParticipantStatusFilter>('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
 
   const filteredParticipants = useMemo(
-    () => filterParticipants(DIARY_PARTICIPANTS, activeStatus, query),
-    [activeStatus, query],
+    () => filterParticipants(DIARY_PARTICIPANTS, statusFilter, query),
+    [statusFilter, query],
   )
 
   const sortedParticipants = useMemo(() => {
@@ -250,8 +275,8 @@ export function DiaryParticipants() {
   const someOnPageSelected =
     selectedOnPage > 0 && selectedOnPage < visibleIds.length
 
-  const changeStatus = (status: ParticipantStatus) => {
-    setActiveStatus(status)
+  const changeStatus = (status: ParticipantStatusFilter) => {
+    setStatusFilter(status)
     setPage(0)
     setSelectedIds(new Set())
   }
@@ -306,10 +331,51 @@ export function DiaryParticipants() {
 
   const isEmpty = pageParticipants.length === 0
   const selectedCount = selectedIds.size
+  const selectedStatusOption =
+    STATUS_FILTER_OPTIONS.find((option) => option.status === statusFilter) ??
+    STATUS_FILTER_OPTIONS[0]
 
-  const participantsPanel = (
-    <>
+  const handleStatusSelect = (
+    option: ParticipantStatusOption | ParticipantStatusOption[],
+  ) => {
+    const item = Array.isArray(option) ? option[0] : option
+    if (item) {
+      changeStatus(item.status)
+    }
+  }
+
+  return (
+    <div className="diary-participants">
       <div className="diary-participant-toolbar">
+        <WuSelect<ParticipantStatusOption>
+          data={STATUS_FILTER_OPTIONS}
+          accessorKey={STATUS_FILTER_ACCESSOR}
+          value={selectedStatusOption}
+          onSelect={handleStatusSelect}
+          variant="outlined"
+          aria-label="Filter participants by status"
+        />
+
+        <div className="diary-participant-toolbar-end">
+          <WuButton
+            ref={invitationButtonRef}
+            variant="secondary"
+            Icon={<WuIcon icon="wm-settings" />}
+            onClick={onOpenInvitationSettings}
+          >
+            Invitation settings
+          </WuButton>
+          <WuButton
+            variant="primary"
+            Icon={<WuIcon icon="wm-person-add" />}
+            onClick={() => console.log('add participants')}
+          >
+            Add participants
+          </WuButton>
+        </div>
+      </div>
+
+      <div className="diary-participant-toolbar diary-participant-toolbar--secondary">
         <div className="diary-participant-toolbar-start">
           <div style={{ width: 240 }}>
             <WuInput
@@ -551,29 +617,6 @@ export function DiaryParticipants() {
           </tbody>
         </table>
       </div>
-    </>
-  )
-
-  const tabItems: IWuTabItem[] = PARTICIPANT_STATUS_ORDER.map((status) => ({
-    value: status,
-    Trigger: (
-      <>
-        <span>{PARTICIPANT_STATUS_CONFIG[status].label}</span>
-        <span className="diary-participant-tab-count">
-          {STATUS_COUNTS[status]}
-        </span>
-      </>
-    ),
-    Content: participantsPanel,
-  }))
-
-  return (
-    <WuTab
-      className="diary-participants"
-      value={activeStatus}
-      onValueChange={(value) => changeStatus(value as ParticipantStatus)}
-      items={tabItems}
-      aria-label="Participant status"
-    />
+    </div>
   )
 }

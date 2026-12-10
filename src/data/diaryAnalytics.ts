@@ -203,3 +203,18 @@ export const SENTIMENT_COLORS = {
   neutral: '#f1da7e',
   negative: '#f85271',
 }
+
+export type InsightsViewId = 'dashboard' | 'responses' | 'reels' | 'quotes'
+
+export type InsightsView = {
+  id: InsightsViewId
+  label: string
+  icon: IWuIcons
+}
+
+export const INSIGHTS_VIEWS: InsightsView[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'wm-dashboard' },
+  { id: 'responses', label: 'Responses', icon: 'wm-quickreply' },
+  { id: 'reels', label: 'Reels', icon: 'wm-animated-images' },
+  { id: 'quotes', label: 'Quotes', icon: 'wm-format-quote' },
+]

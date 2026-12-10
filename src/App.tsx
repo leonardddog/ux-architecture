@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   WuAppHeader,
-  WuAppHeaderSearch,
   WuButton,
   WuFooter,
   WuIcon,
   WuSidebar,
+  WuToast,
+  useWuShowToast,
   useWuSidebar,
 } from '@npm-questionpro/wick-ui-lib'
 import { demoUser, PRODUCT_NAME, productCategories } from './data/appHeader'
 import {
+  DIARY_ENTRIES,
   DIARY_LIBRARY_ROUTE,
   diaryStudyRoute,
-  getDiaryEntry,
 } from './data/diaryLibrary'
 import type { DiaryEntry, DiaryFilter } from './data/diaryLibrary'
 import {
@@ -22,7 +23,11 @@ import {
   type StudyNavMorphSnapshot,
   type StudyNavMorphSource,
 } from './data/navMotion'
-import { DEFAULT_SECTION } from './data/studyNav'
+import {
+  DEFAULT_DIARY_LOCAL_NAV,
+  DEFAULT_SECTION,
+  type DiaryLocalNavApproach,
+} from './data/studyNav'
 import { AppSidebar } from './components/AppSidebar'
 import { ProtoboxDrawer } from './components/ProtoboxDrawer'
 import { StudyNavMorph } from './components/StudyNavMorph'
@@ -32,6 +37,7 @@ import {
 } from './components/diaries/DiaryBreadcrumbs'
 import { DiaryLibrary } from './components/diaries/DiaryLibrary'
 import { DiaryStudy } from './components/diaries/DiaryStudy'
+import { HomeDashboard } from './components/home/HomeDashboard'
 import { SectionHeader } from './components/SectionHeader'
 import { UsabilityTestLibrary } from './components/usability-tests/UsabilityTestLibrary'
 
@@ -121,7 +127,31 @@ function DiarySidebarSync({
   return null
 }
 
+/**
+ * On a fresh load the global sidebar starts open (`defaultOpen`). Give the
+ * user a few seconds to see the navigation, then collapse it to the icon
+ * rail. Runs once per mount, so manual toggles afterwards are respected.
+ */
+function IntroSidebarAutoClose({
+  inStudy,
+  delay = 3000,
+}: {
+  inStudy: boolean
+  delay?: number
+}) {
+  const { setOpen } = useWuSidebar()
+
+  useEffect(() => {
+    if (inStudy) return
+    const timer = window.setTimeout(() => setOpen(false), delay)
+    return () => window.clearTimeout(timer)
+  }, [inStudy, setOpen, delay])
+
+  return null
+}
+
 function App() {
+  const { showToast } = useWuShowToast()
   const [route, setRoute] = useState(
     () => window.location.hash || DEFAULT_ROUTE,
   )
@@ -130,11 +160,57 @@ function App() {
   const [studySection, setStudySection] = useState(DEFAULT_SECTION)
   const [studyNavDiscovery, setStudyNavDiscovery] =
     useState<StudyNavDiscovery>(DEFAULT_STUDY_NAV_DISCOVERY)
+  const [diaryLocalNav, setDiaryLocalNav] = useState<DiaryLocalNavApproach>(
+    DEFAULT_DIARY_LOCAL_NAV,
+  )
   const [protoBoxOpen, setProtoBoxOpen] = useState(false)
   const [diaryFilter, setDiaryFilter] = useState<DiaryFilter>({
     type: 'nav',
     value: 'recent',
   })
+  const [favoriteIds, setFavoriteIds] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(
+        DIARY_ENTRIES.filter((entry) => entry.favorite).map(
+          (entry) => entry.id,
+        ),
+      ),
+  )
+
+  const diaryEntries = useMemo(
+    () =>
+      DIARY_ENTRIES.map((entry) => ({
+        ...entry,
+        favorite: favoriteIds.has(entry.id),
+      })),
+    [favoriteIds],
+  )
+
+  const toggleDiaryFavorite = useCallback(
+    (id: string) => {
+      const adding = !favoriteIds.has(id)
+      setFavoriteIds((previous) => {
+        const next = new Set(previous)
+        if (adding) {
+          next.add(id)
+        } else {
+          next.delete(id)
+        }
+        return next
+      })
+
+      const title =
+        diaryEntries.find((entry) => entry.id === id)?.title ?? 'This study'
+      showToast({
+        message: adding
+          ? `Added "${title}" to favorites`
+          : `Removed "${title}" from favorites`,
+        variant: 'info',
+        duration: 2000,
+      })
+    },
+    [favoriteIds, diaryEntries, showToast],
+  )
 
   useEffect(() => {
     const onHashChange = () =>
@@ -148,7 +224,9 @@ function App() {
   const diaryStudyId = route.startsWith(`${DIARY_LIBRARY_ROUTE}/`)
     ? route.slice(DIARY_LIBRARY_ROUTE.length + 1)
     : null
-  const studyEntry = diaryStudyId ? getDiaryEntry(diaryStudyId) : undefined
+  const studyEntry = diaryStudyId
+    ? diaryEntries.find((entry) => entry.id === diaryStudyId)
+    : undefined
   const isDiaryLibrary =
     route === DIARY_LIBRARY_ROUTE ||
     (diaryStudyId !== null && studyEntry === undefined)
@@ -244,9 +322,6 @@ function App() {
       >
         <div className="app-header-context">
           <DiaryBreadcrumbs items={breadcrumbs} />
-          <div className="app-header-search">
-            <WuAppHeaderSearch onSearch={(q) => console.log('search:', q)} />
-          </div>
         </div>
       </WuAppHeader>
       <WuSidebar
@@ -254,7 +329,11 @@ function App() {
           <AppSidebar
             activeRoute={route}
             discoveryMode={studyNavDiscovery}
-            showStudyNav={studyEntry !== undefined && !studySidebarOpen}
+            showStudyNav={
+              studyEntry !== undefined &&
+              !studySidebarOpen &&
+              diaryLocalNav !== 'in-header'
+            }
             onShowStudyNav={() => setStudySidebarOpen(true)}
             onRestoreStudyNav={restoreStudyNav}
             activeSection={studySection}
@@ -268,6 +347,7 @@ function App() {
           inStudy={studyEntry !== undefined}
           keepCollapsedOnExit={isDiaryLibrary}
         />
+        <IntroSidebarAutoClose inStudy={studyEntry !== undefined} />
         <div
           className="wu-flex wu-flex-col wu-flex-1 wu-bg-white"
           style={
@@ -286,7 +366,9 @@ function App() {
               entry={studyEntry}
               sidebarOpen={studySidebarOpen}
               discoveryMode={studyNavDiscovery}
+              localNavApproach={diaryLocalNav}
               onSidebarOpenChange={setStudySidebarOpen}
+              onToggleFavorite={() => toggleDiaryFavorite(studyEntry.id)}
               activeId={studySection}
               onActiveChange={setStudySection}
             />
@@ -308,10 +390,13 @@ function App() {
                   ) : undefined
                 }
               />
-              {route === '#/ux-research/usability-tests' ? (
+              {route === '#/home' ? (
+                <HomeDashboard />
+              ) : route === '#/ux-research/usability-tests' ? (
                 <UsabilityTestLibrary />
               ) : isDiaryLibrary ? (
                 <DiaryLibrary
+                  entries={diaryEntries}
                   onOpen={openDiary}
                   filter={diaryFilter}
                   onFilterChange={setDiaryFilter}
@@ -326,7 +411,7 @@ function App() {
             </>
           )}
         </div>
-        <WuFooter>
+        <WuFooter className="app-footer">
           <div className="app-footer-content">
             <span>Information architecture &copy; QuestionPro 2026</span>
             <WuButton
@@ -351,6 +436,8 @@ function App() {
           onOpenChange={setProtoBoxOpen}
           studyNavDiscovery={studyNavDiscovery}
           onStudyNavDiscoveryChange={changeStudyNavDiscovery}
+          diaryLocalNav={diaryLocalNav}
+          onDiaryLocalNavChange={setDiaryLocalNav}
         />
         {navMorph ? (
           <StudyNavMorph
@@ -359,6 +446,7 @@ function App() {
             onComplete={completeNavMorph}
           />
         ) : null}
+        <WuToast />
       </WuSidebar>
     </div>
   )

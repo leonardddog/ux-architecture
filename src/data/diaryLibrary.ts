@@ -6,6 +6,8 @@ const RECENT_LIMIT = 5
 
 export type DiaryView = 'grid' | 'list'
 
+export type DiaryStatus = 'draft' | 'live' | 'paused' | 'terminated'
+
 export type DiaryFilter =
   | { type: 'nav'; value: DiaryNavId }
   | { type: 'folder'; value: string }
@@ -23,6 +25,7 @@ export interface DiaryEntry {
   cover: string
   featured?: boolean
   favorite?: boolean
+  status?: DiaryStatus
 }
 
 export const DIARY_NAV: DiaryNavItem[] = [
@@ -64,6 +67,7 @@ export const DIARY_ENTRIES: DiaryEntry[] = [
     title: 'Summer consumer behavior',
     folder: 'Q1 Project 2026',
     cover: '/diaries/summer-consumer-behavior.png',
+    status: 'draft',
   },
   {
     id: 'office-rentals',

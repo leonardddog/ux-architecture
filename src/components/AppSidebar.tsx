@@ -30,7 +30,10 @@ import {
   type StudyNavDiscovery,
   type StudyNavMorphSource,
 } from '../data/navMotion'
-import { STUDY_BOTTOM_NAV, STUDY_NAV_GROUPS } from '../data/studyNav'
+import {
+  STUDY_BOTTOM_NAV,
+  STUDY_NAV_VISIBLE_GROUPS,
+} from '../data/studyNav'
 import type { StudyNavItem } from '../data/studyNav'
 import { DiaryNavIcon } from './diaries/DiaryNavIcon'
 
@@ -89,6 +92,10 @@ export function AppSidebar({
     showStudyNav &&
     !isMobile &&
     (isInNavDiscover ? sidebarState === 'collapsed' : true)
+  // The peek tab only makes sense while the local nav is out of the way and
+  // the global rail is collapsed to icons.
+  const diaryAffordanceVisible =
+    isInSectionDiscover && showStudyNav && sidebarState === 'collapsed'
   const [flyoutOpen, setFlyoutOpen] = useState(false)
   const globalRailRef = useRef<HTMLElement | null>(null)
 
@@ -399,7 +406,7 @@ export function AppSidebar({
             </div>
 
             <nav className="study-flyout-nav" aria-label="Study sections">
-              {STUDY_NAV_GROUPS.map((group) => (
+              {STUDY_NAV_VISIBLE_GROUPS.map((group) => (
                 <div
                   className="study-flyout-group"
                   key={group.label ?? group.items[0].id}
@@ -467,21 +474,19 @@ export function AppSidebar({
             <WuSidebarItem
               ref={isInSectionDiscover ? setDiariesItem : undefined}
               className={
-                isInSectionDiscover ? 'sidebar-diaries-target' : undefined
+                isInSectionDiscover
+                  ? `sidebar-diaries-target${
+                      diaryAffordanceVisible
+                        ? ' sidebar-diaries-target--affordance'
+                        : ''
+                    }`
+                  : undefined
               }
               {...(isInSectionDiscover ? getReferenceProps() : {})}
               Icon={<WuIcon icon="wm-auto-stories" />}
               isActive={isActive('#/qualitative-research/diaries')}
             >
               <a href="#/qualitative-research/diaries">Diaries</a>
-              {isInSectionDiscover && showStudyNav ? (
-                <span className="sidebar-diaries-affordance" aria-hidden="true">
-                  <WuIcon
-                    icon="wm-left-panel-open"
-                    style={{ fontSize: 14 }}
-                  />
-                </span>
-              ) : null}
             </WuSidebarItem>
           </WuSidebarGroup>
         </WuSidebarMenu>
@@ -489,18 +494,6 @@ export function AppSidebar({
 
       <WuSidebarFooter>
         <WuSidebarMenu>
-          <WuSidebarItem
-            Icon={<WuIcon icon="wm-crowdsource" />}
-            isActive={isActive('#/panels')}
-          >
-            <a href="#/panels">Panels</a>
-          </WuSidebarItem>
-          <WuSidebarItem
-            Icon={<WuIcon icon="wm-insert-chart" />}
-            isActive={isActive('#/analytics')}
-          >
-            <a href="#/analytics">Analytics</a>
-          </WuSidebarItem>
           <WuSidebarItem
             Icon={<WuIcon icon="wm-settings" />}
             isActive={isActive('#/settings')}

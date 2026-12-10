@@ -6,6 +6,7 @@ import {
   WuCardHeader,
   WuIcon,
   WuPagination,
+  WuSelect,
 } from '@npm-questionpro/wick-ui-lib'
 import {
   ANALYTICS_COMPLETION,
@@ -13,16 +14,20 @@ import {
   ANALYTICS_THEMES,
   ANALYTICS_TIMELINE,
   COMPLETION_SCOPES,
+  INSIGHTS_VIEWS,
   SENTIMENT_COLORS,
   THEME_PAGE_SIZE,
 } from '../../data/diaryAnalytics'
+import { DiaryQuotes } from './DiaryQuotes'
+import { DiaryReels } from './DiaryReels'
+import { DiaryResponseInsights } from './DiaryResponseInsights'
 import type {
   AnalyticsTheme,
   AnalyticsTimelinePoint,
   CompletionScope,
   CompletionSegment,
+  InsightsViewId,
 } from '../../data/diaryAnalytics'
-import { SectionHeader } from '../SectionHeader'
 
 const CARD_BORDER = 'rgba(0, 0, 0, 0.2)'
 
@@ -73,7 +78,18 @@ function AnalyticsCard({
 
 function SummaryCard() {
   return (
-    <AnalyticsCard title="Summary">
+    <AnalyticsCard
+      title="Summary"
+      action={
+        <WuButton
+          variant="primary"
+          Icon={<WuIcon icon="wm-report" />}
+          onClick={() => console.log('generate report')}
+        >
+          Generate report
+        </WuButton>
+      }
+    >
       <div className="diary-analytics-summary-grid">
         {ANALYTICS_SUMMARY.map((metric) => (
           <div className="diary-analytics-metric" key={metric.id}>
@@ -346,28 +362,24 @@ function CompletionCard({
       className="diary-analytics-card--completion"
       title="Completion progress"
       action={
-        <label className="diary-analytics-select">
-          <span className="diary-analytics-sr-only">
-            Completion metric
-          </span>
-          <select
-            value={scope}
-            onChange={(event) =>
-              onScopeChange(event.target.value as CompletionScope)
+        <div className="diary-analytics-select">
+          <WuSelect<(typeof COMPLETION_SCOPES)[number]>
+            data={COMPLETION_SCOPES}
+            accessorKey={{ value: 'value', label: 'label' }}
+            value={
+              COMPLETION_SCOPES.find((option) => option.value === scope) ??
+              COMPLETION_SCOPES[0]
             }
-          >
-            {COMPLETION_SCOPES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <WuIcon
-            icon="wm-arrow-drop-down"
-            aria-hidden="true"
-            className="diary-analytics-select-arrow"
+            onSelect={(selection) => {
+              const item = Array.isArray(selection) ? selection[0] : selection
+              if (item) {
+                onScopeChange(item.value)
+              }
+            }}
+            variant="outlined"
+            aria-label="Completion metric"
           />
-        </label>
+        </div>
       }
     >
       <DonutChart segments={segments} scopeLabel={scopeLabel} />
@@ -493,34 +505,60 @@ function ThematicCard() {
 }
 
 export function DiaryAnalytics() {
+  const [view, setView] = useState<InsightsViewId>('dashboard')
   const [completionScope, setCompletionScope] =
     useState<CompletionScope>('quests')
 
   return (
     <div className="diary-analytics">
-      <SectionHeader
-        title="Analytics"
-        actions={
-          <WuButton
-            variant="primary"
-            onClick={() => console.log('generate report')}
+      <nav className="diary-insights-menu" aria-label="Insights views">
+        {INSIGHTS_VIEWS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`diary-insights-menu-item${
+              view === item.id ? ' is-active' : ''
+            }`}
+            aria-current={view === item.id ? 'page' : undefined}
+            onClick={() => setView(item.id)}
           >
-            Generate report
-          </WuButton>
-        }
-      />
+            <WuIcon icon={item.icon} aria-hidden="true" style={{ fontSize: 16 }} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
 
-      <div className="diary-analytics-scroll">
-        <div className="diary-analytics-stack">
-          <SummaryCard />
-          <TimelineCard />
+      <div className="diary-insights-content">
+        <div className="diary-analytics-scroll">
+          <div className="diary-analytics-stack">
+            {view === 'dashboard' ? (
+              <>
+                <SummaryCard />
+                <TimelineCard />
 
-          <div className="diary-analytics-split">
-            <CompletionCard
-              scope={completionScope}
-              onScopeChange={setCompletionScope}
-            />
-            <ThematicCard />
+                <div className="diary-analytics-split">
+                  <CompletionCard
+                    scope={completionScope}
+                    onScopeChange={setCompletionScope}
+                  />
+                  <ThematicCard />
+                </div>
+              </>
+            ) : view === 'responses' ? (
+              <DiaryResponseInsights />
+            ) : view === 'reels' ? (
+              <DiaryReels />
+            ) : view === 'quotes' ? (
+              <DiaryQuotes />
+            ) : (
+              <AnalyticsCard
+                title={INSIGHTS_VIEWS.find((item) => item.id === view)?.label ?? ''}
+              >
+                <p className="diary-insights-empty">
+                  No {view} data yet for this study.
+                </p>
+              </AnalyticsCard>
+            )}
           </div>
         </div>
       </div>

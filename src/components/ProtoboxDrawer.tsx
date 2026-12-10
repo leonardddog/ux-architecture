@@ -4,12 +4,18 @@ import {
   DEFAULT_STUDY_NAV_DISCOVERY,
   type StudyNavDiscovery,
 } from '../data/navMotion'
+import {
+  DEFAULT_DIARY_LOCAL_NAV,
+  type DiaryLocalNavApproach,
+} from '../data/studyNav'
 
 interface ProtoboxDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   studyNavDiscovery: StudyNavDiscovery
   onStudyNavDiscoveryChange: (mode: StudyNavDiscovery) => void
+  diaryLocalNav: DiaryLocalNavApproach
+  onDiaryLocalNavChange: (approach: DiaryLocalNavApproach) => void
 }
 
 type SectionNavApproach = 'in-heading' | 'in-content'
@@ -27,11 +33,23 @@ const STUDY_NAV_DISCOVERY_OPTIONS: {
   { value: 'in-section-discover', label: 'In-section discover' },
 ]
 
+const DIARY_LOCAL_NAV_OPTIONS: {
+  value: DiaryLocalNavApproach
+  label: string
+  hidden?: boolean
+}[] = [
+  { value: 'in-nav', label: 'In nav', hidden: true },
+  { value: 'in-diary', label: 'In diary', hidden: true },
+  { value: 'in-header', label: 'In header' },
+]
+
 export function ProtoboxDrawer({
   open,
   onOpenChange,
   studyNavDiscovery = DEFAULT_STUDY_NAV_DISCOVERY,
   onStudyNavDiscoveryChange,
+  diaryLocalNav = DEFAULT_DIARY_LOCAL_NAV,
+  onDiaryLocalNavChange,
 }: ProtoboxDrawerProps) {
   const [sectionNav, setSectionNav] = useState<SectionNavApproach>('in-content')
 
@@ -93,6 +111,46 @@ export function ProtoboxDrawer({
                 </button>
               )
             })}
+          </div>
+        </section>
+
+        <section
+          className="protobox-section"
+          aria-labelledby="protobox-diary-local-nav-title"
+        >
+          <h2
+            className="protobox-section-title"
+            id="protobox-diary-local-nav-title"
+          >
+            Diary local nav
+            <WuIcon
+              icon="wm-help"
+              className="protobox-help-icon"
+              aria-hidden="true"
+            />
+          </h2>
+          <div
+            className="protobox-options"
+            role="group"
+            aria-labelledby="protobox-diary-local-nav-title"
+          >
+            {DIARY_LOCAL_NAV_OPTIONS.filter((option) => !option.hidden).map(
+              (option) => {
+                const selected = option.value === diaryLocalNav
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`protobox-option${selected ? ' protobox-option--selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => onDiaryLocalNavChange(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                )
+              },
+            )}
           </div>
         </section>
 

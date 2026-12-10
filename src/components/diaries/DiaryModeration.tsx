@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react'
-import { WuIcon, WuInput, WuTab } from '@npm-questionpro/wick-ui-lib'
+import type { CSSProperties } from 'react'
+import {
+  WuIcon,
+  WuInput,
+  WuSelect,
+  WuTab,
+} from '@npm-questionpro/wick-ui-lib'
 import type { IWuTabItem } from '@npm-questionpro/wick-ui-lib'
 import {
   DIARY_MODERATION_ACTIVITIES,
@@ -15,13 +21,55 @@ import type {
   ModerationDateRange,
 } from '../../data/diaryModeration'
 import { getParticipantInitials } from '../../data/diaryParticipants'
-import { SectionHeader } from '../SectionHeader'
 
 const ACTIVITY_COUNT = DIARY_MODERATION_ACTIVITIES.length
 
 const DEFAULT_QUEST = 'all'
 const DEFAULT_TASK = 'all'
 const DEFAULT_DATE_RANGE: ModerationDateRange = 'all'
+
+type ModerationSelectOption = { value: string; label: string }
+
+const MODERATION_SELECT_ACCESSOR = { value: 'value', label: 'label' }
+
+function toSelectOptions(values: string[]): ModerationSelectOption[] {
+  return values.map((value) => ({ value, label: value }))
+}
+
+function ModerationSelect({
+  label,
+  value,
+  options,
+  onChange,
+  style,
+}: {
+  label: string
+  value: string
+  options: ModerationSelectOption[]
+  onChange: (value: string) => void
+  style?: CSSProperties
+}) {
+  const selected =
+    options.find((option) => option.value === value) ?? options[0]
+
+  return (
+    <div className="diary-moderation-select" style={style}>
+      <WuSelect<ModerationSelectOption>
+        data={options}
+        accessorKey={MODERATION_SELECT_ACCESSOR}
+        value={selected}
+        onSelect={(selection) => {
+          const item = Array.isArray(selection) ? selection[0] : selection
+          if (item) {
+            onChange(item.value)
+          }
+        }}
+        variant="outlined"
+        aria-label={label}
+      />
+    </div>
+  )
+}
 
 function formatAbsoluteTime(isoDate: string): string {
   const date = new Date(isoDate)
@@ -333,82 +381,53 @@ export function DiaryModeration() {
         </div>
 
         <div className="diary-moderation-filters">
-          <label
-            className="diary-moderation-select"
+          <ModerationSelect
+            label="Filter by quest"
+            value={quest}
+            options={[
+              { value: DEFAULT_QUEST, label: 'All quests' },
+              ...toSelectOptions(MODERATION_QUEST_OPTIONS),
+            ]}
+            onChange={changeQuest}
             style={quest === DEFAULT_QUEST ? { width: 104 } : undefined}
-          >
-            <span className="diary-moderation-sr-only">Filter by quest</span>
-            <select
-              value={quest}
-              onChange={(event) => changeQuest(event.target.value)}
-            >
-              <option value={DEFAULT_QUEST}>All quests</option>
-              {MODERATION_QUEST_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            <WuIcon
-              icon="wm-arrow-drop-down"
-              aria-hidden="true"
-              className="diary-moderation-select-arrow"
-            />
-          </label>
+          />
 
-          <label
-            className="diary-moderation-select"
+          <ModerationSelect
+            label="Filter by task"
+            value={task}
+            options={[
+              { value: DEFAULT_TASK, label: 'All tasks' },
+              ...toSelectOptions(taskOptions),
+            ]}
+            onChange={(value) => {
+              setTask(value)
+            }}
             style={task === DEFAULT_TASK ? { width: 104 } : undefined}
-          >
-            <span className="diary-moderation-sr-only">Filter by task</span>
-            <select
-              value={task}
-              onChange={(event) => setTask(event.target.value)}
-            >
-              <option value={DEFAULT_TASK}>All tasks</option>
-              {taskOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            <WuIcon
-              icon="wm-arrow-drop-down"
-              aria-hidden="true"
-              className="diary-moderation-select-arrow"
-            />
-          </label>
+          />
 
-          <label
-            className="diary-moderation-select diary-moderation-select--date"
+          <ModerationSelect
+            label="Filter by date"
+            value={dateRange}
+            options={MODERATION_DATE_OPTIONS}
+            onChange={(value) =>
+              setDateRange(value as ModerationDateRange)
+            }
             style={
               dateRange === DEFAULT_DATE_RANGE ? { width: 104 } : undefined
             }
-          >
-            <span className="diary-moderation-sr-only">Filter by date</span>
-            <WuIcon
-              icon="wm-calendar-today"
-              aria-hidden="true"
-              className="diary-moderation-select-calendar"
-            />
-            <select
-              value={dateRange}
-              onChange={(event) =>
-                setDateRange(event.target.value as ModerationDateRange)
-              }
+          />
+
+          {(quest !== DEFAULT_QUEST ||
+            task !== DEFAULT_TASK ||
+            dateRange !== DEFAULT_DATE_RANGE) && (
+            <button
+              type="button"
+              className="diary-moderation-clear-inline"
+              onClick={clearFilters}
             >
-              {MODERATION_DATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <WuIcon
-              icon="wm-arrow-drop-down"
-              aria-hidden="true"
-              className="diary-moderation-select-arrow"
-            />
-          </label>
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
@@ -488,19 +507,16 @@ export function DiaryModeration() {
 
   return (
     <div className="diary-moderation">
-      <SectionHeader
-        title="Moderation"
-        actions={
-          <button
-            className="diary-moderation-refresh"
-            type="button"
-            onClick={() => console.log('refresh moderation')}
-          >
-            Refresh
-            <WuIcon icon="wm-refresh" style={{ fontSize: 18 }} />
-          </button>
-        }
-      />
+      <div className="diary-moderation-actions">
+        <button
+          className="diary-moderation-refresh"
+          type="button"
+          onClick={() => console.log('refresh moderation')}
+        >
+          Refresh
+          <WuIcon icon="wm-refresh" style={{ fontSize: 18 }} />
+        </button>
+      </div>
 
       <WuTab
         className="diary-moderation-tabs"

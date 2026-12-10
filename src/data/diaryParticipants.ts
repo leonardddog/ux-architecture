@@ -339,15 +339,17 @@ export function getParticipantStatusCounts(
   return counts
 }
 
+export type ParticipantStatusFilter = ParticipantStatus | 'all'
+
 export function filterParticipants(
   participants: DiaryParticipant[],
-  status: ParticipantStatus,
+  status: ParticipantStatusFilter,
   query: string,
 ): DiaryParticipant[] {
   const needle = query.trim().toLowerCase()
 
   return participants.filter((participant) => {
-    if (participant.status !== status) {
+    if (status !== 'all' && participant.status !== status) {
       return false
     }
 

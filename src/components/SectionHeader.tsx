@@ -7,10 +7,7 @@ type SectionHeaderProps = {
 
 export function SectionHeader({ title, actions }: SectionHeaderProps) {
   return (
-    <div
-      className="wu-flex wu-items-center wu-justify-between wu-px-4 wu-py-4 wu-bg-white"
-      style={{ borderBottom: '1px solid #eef3fb' }}
-    >
+    <div className="section-header wu-flex wu-items-center wu-justify-between wu-bg-white">
       <h1
         className="wu-text-lg wu-font-medium wu-text-gray-lead"
         style={{ fontSize: 18, lineHeight: '32px' }}

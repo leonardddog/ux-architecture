@@ -11,7 +11,6 @@ import {
 } from '@npm-questionpro/wick-ui-lib'
 import type { IWuIcons } from '@npm-questionpro/wick-ui-lib'
 import {
-  DIARY_ENTRIES,
   DIARY_FOLDERS,
   DIARY_NAV,
   filterDiaryEntries,
@@ -370,10 +369,12 @@ function DiarySidebar({
 }
 
 export function DiaryLibrary({
+  entries,
   onOpen,
   filter: activeFilter,
   onFilterChange,
 }: {
+  entries: DiaryEntry[]
   onOpen?: (entry: DiaryEntry) => void
   filter: DiaryFilter
   onFilterChange: (filter: DiaryFilter) => void
@@ -384,8 +385,8 @@ export function DiaryLibrary({
   const [page, setPage] = useState(0)
 
   const visibleEntries = useMemo(
-    () => filterDiaryEntries(DIARY_ENTRIES, activeFilter, query),
-    [activeFilter, query],
+    () => filterDiaryEntries(entries, activeFilter, query),
+    [entries, activeFilter, query],
   )
 
   const hasQuery = query.trim().length > 0

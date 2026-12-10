@@ -4,6 +4,7 @@ export type StudyNavItem = {
   id: string
   label: string
   icon: IWuIcons
+  hidden?: boolean
 }
 
 export type StudyNavGroup = {
@@ -25,7 +26,7 @@ export const STUDY_NAV_GROUPS: StudyNavGroup[] = [
       { id: 'participants', label: 'Participants', icon: 'wm-group' },
       {
         id: 'moderation',
-        label: 'Moderation',
+        label: 'Responses',
         icon: 'wm-heap-snapshot-thumbnail',
       },
     ],
@@ -34,12 +35,14 @@ export const STUDY_NAV_GROUPS: StudyNavGroup[] = [
     label: 'Analyze',
     items: [
       { id: 'responses', label: 'Responses', icon: 'wm-comment' },
-      { id: 'analytics', label: 'Analytics', icon: 'wm-analytics' },
+      { id: 'analytics', label: 'Insights', icon: 'wm-analytics' },
     ],
   },
   {
     label: 'Share',
-    items: [{ id: 'reports', label: 'Reports', icon: 'wm-assignment' }],
+    items: [
+      { id: 'reports', label: 'Reports', icon: 'wm-assignment', hidden: true },
+    ],
   },
 ]
 
@@ -53,4 +56,13 @@ export const STUDY_NAV_ITEMS = [
   ...STUDY_BOTTOM_NAV,
 ]
 
-export const DEFAULT_SECTION = 'edit'
+export const STUDY_NAV_VISIBLE_GROUPS = STUDY_NAV_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.filter((item) => !item.hidden),
+})).filter((group) => group.items.length > 0)
+
+export const DEFAULT_SECTION = 'overview'
+
+export type DiaryLocalNavApproach = 'in-nav' | 'in-diary' | 'in-header'
+
+export const DEFAULT_DIARY_LOCAL_NAV: DiaryLocalNavApproach = 'in-header'
