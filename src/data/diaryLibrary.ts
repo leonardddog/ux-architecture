@@ -94,6 +94,7 @@ const UNSPLASH_COVERS = [
   'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80',
 ]
 
 const EXTRA_DIARY_TITLES: Record<string, string[]> = {
@@ -108,6 +109,7 @@ const EXTRA_DIARY_TITLES: Record<string, string[]> = {
     'Pricing page reactions',
     'Beta onboarding diary',
     'Feature prioritization log',
+    'Summer consumer behavior',
   ],
   'Energizer consumer patterns': [
     'Energy drink occasions',
@@ -167,13 +169,6 @@ export const DIARY_ENTRIES: DiaryEntry[] = [
     folder: 'Default',
     cover: UNSPLASH_COVERS[0],
     favorite: true,
-  },
-  {
-    id: 'summer-consumer-behavior',
-    title: 'Summer consumer behavior',
-    folder: 'Q1 Project 2026',
-    cover: UNSPLASH_COVERS[1],
-    status: 'draft',
   },
   {
     id: 'office-rentals',
