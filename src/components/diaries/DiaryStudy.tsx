@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
 import {
   WuButton,
   WuIcon,
@@ -11,8 +12,6 @@ import {
   WuModalContent,
   WuModalFooter,
   WuModalHeader,
-  WuSelect,
-  WuToggle,
   useWuShowToast,
   type IWuIcons,
 } from '@npm-questionpro/wick-ui-lib'
@@ -33,6 +32,9 @@ import { DiaryMessages } from './DiaryMessages'
 import { DiaryNavIcon } from './DiaryNavIcon'
 import { DiaryOverview } from './DiaryOverview'
 import { DiaryParticipants } from './DiaryParticipants'
+import { DiarySettings } from './DiarySettings'
+import type { StudySettings } from './DiarySettings'
+import { DEFAULT_STUDY_SETTINGS } from './DiarySettings'
 
 const FIGMA = {
   textPrimary: '#31373f',
@@ -53,10 +55,10 @@ const STUDY_STATUS_META: Record<
   StudyStatus,
   { label: string; icon: IWuIcons; color: string }
 > = {
-  draft: { label: 'Draft', icon: 'wm-edit-document', color: '#1b87e6' },
+  draft: { label: 'Draft', icon: 'wm-filter-tilt-shift', color: '#1b87e6' },
   live: { label: 'Live', icon: 'wm-play-arrow', color: '#42bd84' },
-  paused: { label: 'Paused', icon: 'wm-pause', color: '#b26a00' },
-  terminated: { label: 'Terminated', icon: 'wm-stop', color: '#c62828' },
+  paused: { label: 'Paused', icon: 'wm-pause', color: '#daa415' },
+  terminated: { label: 'Closed', icon: 'wm-stop', color: '#f85271' },
 }
 
 const STUDY_STATUS_OPTIONS = (
@@ -74,42 +76,6 @@ const STUDY_STATUS_OPTIONS = (
     ),
   }
 })
-
-type StudySettings = {
-  title: string
-  timezone: string
-  deadline: string
-  allowLateSubmissions: boolean
-  autoAcceptParticipants: boolean
-  emailReminders: boolean
-  notifyOnResponses: boolean
-  anonymizeData: boolean
-}
-
-const TIMEZONE_OPTIONS = [
-  'America/New_York',
-  'America/Chicago',
-  'America/Denver',
-  'America/Los_Angeles',
-  'Europe/London',
-  'Europe/Berlin',
-]
-
-const TIMEZONE_ITEMS = TIMEZONE_OPTIONS.map((timezone) => ({
-  value: timezone,
-  label: timezone,
-}))
-
-const DEFAULT_STUDY_SETTINGS: StudySettings = {
-  title: '',
-  timezone: 'America/New_York',
-  deadline: '',
-  allowLateSubmissions: false,
-  autoAcceptParticipants: false,
-  emailReminders: true,
-  notifyOnResponses: true,
-  anonymizeData: false,
-}
 
 const STAR_PATH =
   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'
@@ -148,7 +114,7 @@ const SECTION_COPY: Record<string, string> = {
   analytics: 'Track completion, engagement and recurring themes.',
   reports: 'Create and share reports for this study.',
   messages: 'Message participants and your research team.',
-  configuration: 'Adjust the study settings and schedule.',
+  settings: 'Adjust the study settings and schedule.',
 }
 
 const HEADER_NAV_ITEMS: StudyNavItem[] = [
@@ -159,6 +125,7 @@ const HEADER_NAV_ITEMS: StudyNavItem[] = [
   { id: 'analytics', label: 'Insights', icon: 'wm-analytics' },
   { id: 'reports', label: 'Share', icon: 'wm-share', hidden: true },
   { id: 'messages', label: 'Messages', icon: 'wm-forum' },
+  { id: 'settings', label: 'Settings', icon: 'wm-settings' },
 ]
 
 function StudyNavRow({
@@ -256,35 +223,32 @@ function StudyNavHorizontalItem({
   )
 }
 
-function SettingsToggle({
-  id,
+function SectionHeading({
+  folder,
   title,
-  description,
-  checked,
-  onChange,
 }: {
-  id: string
+  folder: string
   title: string
-  description: string
-  checked: boolean
-  onChange: (checked: boolean) => void
 }) {
   return (
-    <div className="diary-setting-row">
-      <div className="diary-setting-copy">
-        <span className="diary-setting-title" id={`${id}-label`}>
-          {title}
-        </span>
-        <span className="diary-setting-description" id={`${id}-description`}>
-          {description}
-        </span>
-      </div>
-      <WuToggle
-        checked={checked}
-        onChange={onChange}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-description`}
-      />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span
+        className="wu-text-xs"
+        style={{ color: FIGMA.textSubtle, lineHeight: '16px' }}
+      >
+        {folder}
+      </span>
+      <h1
+        className="wu-font-medium"
+        style={{
+          margin: 0,
+          fontSize: 18,
+          lineHeight: '32px',
+          color: FIGMA.textPrimary,
+        }}
+      >
+        {title}
+      </h1>
     </div>
   )
 }
@@ -370,7 +334,6 @@ export function DiaryStudy({
   )
   const [statusMenuOpen, setStatusMenuOpen] = useState(false)
   const [terminateModalOpen, setTerminateModalOpen] = useState(false)
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
   const [settings, setSettings] = useState<StudySettings>(() => ({
     ...DEFAULT_STUDY_SETTINGS,
     title: entry.title,
@@ -379,6 +342,38 @@ export function DiaryStudy({
   const openedSettingsRef = useRef(false)
   const hasLaunchedRef = useRef((entry.status ?? 'draft') === 'live')
   const { showToast } = useWuShowToast()
+  const sectionRef = useRef<HTMLElement>(null)
+  const previousSectionRef = useRef(activeId)
+
+  useLayoutEffect(() => {
+    if (previousSectionRef.current === activeId) {
+      return
+    }
+    previousSectionRef.current = activeId
+
+    const mm = gsap.matchMedia()
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const el = sectionRef.current
+      if (!el) {
+        return
+      }
+
+      gsap.fromTo(
+        el,
+        { opacity: 0.4 },
+        {
+          opacity: 1,
+          duration: 0.22,
+          ease: 'sine.out',
+          overwrite: 'auto',
+          clearProps: 'opacity',
+        },
+      )
+    })
+
+    return () => mm.revert()
+  }, [activeId])
 
   useEffect(() => {
     if (participantsView === 'list' && openedSettingsRef.current) {
@@ -405,11 +400,6 @@ export function DiaryStudy({
     setParticipantsView('list')
   }
 
-  const saveSettings = () => {
-    console.log('save study settings', settings)
-    setSettingsModalOpen(false)
-  }
-
   const selectSection = (id: string) => {
     if (id !== 'participants') {
       openedSettingsRef.current = false
@@ -426,6 +416,7 @@ export function DiaryStudy({
   const isModeration = activeItem.id === 'moderation'
   const isAnalytics = activeItem.id === 'analytics'
   const isMessages = activeItem.id === 'messages'
+  const isSettings = activeItem.id === 'settings'
   const isFullHeightSection =
     isOverview ||
     isParticipants ||
@@ -485,14 +476,6 @@ export function DiaryStudy({
                     </button>
                   }
                 >
-                  <WuMenuItem
-                    Icon={
-                      <WuIcon icon="wm-settings" style={{ fontSize: 16 }} />
-                    }
-                    onClick={() => setSettingsModalOpen(true)}
-                  >
-                    Settings
-                  </WuMenuItem>
                   <WuMenuItem
                     Icon={
                       <WuIcon icon="wm-file-copy" style={{ fontSize: 16 }} />
@@ -568,11 +551,7 @@ export function DiaryStudy({
                 />
                 Preview
               </button>
-              <div
-                className={`diary-status-combo${
-                  status === 'terminated' ? ' diary-status-combo--single' : ''
-                }`}
-              >
+              <div className="diary-status-combo">
                 <button
                   type="button"
                   className="diary-status-combo-main"
@@ -582,7 +561,9 @@ export function DiaryStudy({
                     icon={statusMeta.icon}
                     style={{ fontSize: 16, color: statusMeta.color }}
                   />
-                  {statusMeta.label}
+                  <span className="diary-status-label">
+                    {statusMeta.label}
+                  </span>
                 </button>
                 {status !== 'terminated' ? (
                   <WuMenu
@@ -842,6 +823,7 @@ export function DiaryStudy({
       ) : null}
 
       <section
+        ref={sectionRef}
         className="diary-study-section"
         style={{
           flex: 1,
@@ -900,27 +882,16 @@ export function DiaryStudy({
           <DiaryAnalytics />
         ) : isMessages ? (
           <DiaryMessages />
+        ) : isSettings ? (
+          <div
+            className="wu-flex wu-flex-col"
+            style={{ gap: 24, maxWidth: 960 }}
+          >
+            <DiarySettings settings={settings} onChange={setSettings} />
+          </div>
         ) : (
           <>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span
-                className="wu-text-xs"
-                style={{ color: FIGMA.textSubtle, lineHeight: '16px' }}
-              >
-                {entry.folder}
-              </span>
-              <h1
-                className="wu-font-medium"
-                style={{
-                  margin: 0,
-                  fontSize: 18,
-                  lineHeight: '32px',
-                  color: FIGMA.textPrimary,
-                }}
-              >
-                {activeItem.label}
-              </h1>
-            </div>
+            <SectionHeading folder={entry.folder} title={activeItem.label} />
 
             <div style={{ marginTop: 16 }}>
               <SectionPlaceholder item={activeItem} />
@@ -961,158 +932,6 @@ export function DiaryStudy({
         </WuModalFooter>
       </WuModal>
 
-      <WuModal
-        open={settingsModalOpen}
-        onOpenChange={setSettingsModalOpen}
-        size="md"
-      >
-        <WuModalHeader>Study settings</WuModalHeader>
-        <WuModalContent>
-          <div className="diary-settings-body">
-            <section className="diary-settings-section" aria-label="General">
-              <h3 className="diary-settings-section-title">General</h3>
-              <div className="diary-settings-fields">
-                <label className="diary-settings-field">
-                  <span className="diary-settings-label">Study title</span>
-                  <input
-                    className="diary-invitation-input diary-settings-input"
-                    value={settings.title}
-                    onChange={(event) =>
-                      setSettings((current) => ({
-                        ...current,
-                        title: event.target.value,
-                      }))
-                    }
-                  />
-                </label>
-                <div className="diary-settings-grid">
-                  <div className="diary-settings-field">
-                    <span className="diary-settings-label">Time zone</span>
-                    <WuSelect<(typeof TIMEZONE_ITEMS)[number]>
-                      data={TIMEZONE_ITEMS}
-                      accessorKey={{ value: 'value', label: 'label' }}
-                      value={
-                        TIMEZONE_ITEMS.find(
-                          (item) => item.value === settings.timezone,
-                        ) ?? TIMEZONE_ITEMS[0]
-                      }
-                      onSelect={(selection) => {
-                        const item = Array.isArray(selection)
-                          ? selection[0]
-                          : selection
-                        if (item) {
-                          setSettings((current) => ({
-                            ...current,
-                            timezone: item.value,
-                          }))
-                        }
-                      }}
-                      variant="outlined"
-                      aria-label="Time zone"
-                    />
-                  </div>
-                  <label className="diary-settings-field">
-                    <span className="diary-settings-label">
-                      Entry deadline
-                    </span>
-                    <input
-                      type="date"
-                      className="diary-invitation-input diary-settings-input"
-                      value={settings.deadline}
-                      onChange={(event) =>
-                        setSettings((current) => ({
-                          ...current,
-                          deadline: event.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-              </div>
-            </section>
-
-            <section
-              className="diary-settings-section"
-              aria-label="Participation"
-            >
-              <h3 className="diary-settings-section-title">Participation</h3>
-              <SettingsToggle
-                id="settings-late-submissions"
-                title="Allow late submissions"
-                description="Participants can keep submitting entries after the deadline."
-                checked={settings.allowLateSubmissions}
-                onChange={(checked) =>
-                  setSettings((current) => ({
-                    ...current,
-                    allowLateSubmissions: checked,
-                  }))
-                }
-              />
-              <SettingsToggle
-                id="settings-auto-accept"
-                title="Auto-accept participants"
-                description="Skip manual approval so new participants can start immediately."
-                checked={settings.autoAcceptParticipants}
-                onChange={(checked) =>
-                  setSettings((current) => ({
-                    ...current,
-                    autoAcceptParticipants: checked,
-                  }))
-                }
-              />
-            </section>
-
-            <section
-              className="diary-settings-section"
-              aria-label="Notifications and privacy"
-            >
-              <h3 className="diary-settings-section-title">
-                Notifications &amp; privacy
-              </h3>
-              <SettingsToggle
-                id="settings-email-reminders"
-                title="Email reminders"
-                description="Send participants a daily reminder to complete their entries."
-                checked={settings.emailReminders}
-                onChange={(checked) =>
-                  setSettings((current) => ({
-                    ...current,
-                    emailReminders: checked,
-                  }))
-                }
-              />
-              <SettingsToggle
-                id="settings-notify-responses"
-                title="Notify on new responses"
-                description="Email the research team whenever a new entry arrives."
-                checked={settings.notifyOnResponses}
-                onChange={(checked) =>
-                  setSettings((current) => ({
-                    ...current,
-                    notifyOnResponses: checked,
-                  }))
-                }
-              />
-              <SettingsToggle
-                id="settings-anonymize"
-                title="Anonymize participant data"
-                description="Hide participant identities in exports and reports."
-                checked={settings.anonymizeData}
-                onChange={(checked) =>
-                  setSettings((current) => ({
-                    ...current,
-                    anonymizeData: checked,
-                  }))
-                }
-              />
-            </section>
-          </div>
-        </WuModalContent>
-        <WuModalFooter>
-          <WuModalClose variant="secondary">Cancel</WuModalClose>
-          <WuButton onClick={saveSettings}>Save changes</WuButton>
-        </WuModalFooter>
-      </WuModal>
     </div>
   )
 }

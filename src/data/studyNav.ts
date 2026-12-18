@@ -48,7 +48,7 @@ export const STUDY_NAV_GROUPS: StudyNavGroup[] = [
 
 export const STUDY_BOTTOM_NAV: StudyNavItem[] = [
   { id: 'messages', label: 'Messages', icon: 'wm-forum' },
-  { id: 'configuration', label: 'Configuration', icon: 'wm-build' },
+  { id: 'settings', label: 'Settings', icon: 'wm-settings' },
 ]
 
 export const STUDY_NAV_ITEMS = [
